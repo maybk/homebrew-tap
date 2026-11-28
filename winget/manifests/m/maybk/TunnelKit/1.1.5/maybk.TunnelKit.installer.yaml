@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: maybk.TunnelKit
+PackageVersion: 1.1.5
+InstallerType: nullsoft
+Scope: machine
+UpgradeBehavior: install
+ProductCode: maybkTunnelKit
+ElevationRequirement: elevatesSelf
+ReleaseDate: 2026-11-28
+InstallationMetadata:
+  DefaultInstallLocation: '%ProgramFiles%\maybk\TunnelKit'
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/maybk/tunnelkit/releases/download/v1.1.5/tunnelkit-1.1.5-windows-amd64-setup.exe
+  InstallerSha256: C005825602C4251C590B9E21EFB21EE098C56DA6490AF40ACD49D17660F001B3
+- Architecture: arm64
+  InstallerUrl: https://github.com/maybk/tunnelkit/releases/download/v1.1.5/tunnelkit-1.1.5-windows-arm64-setup.exe
+  InstallerSha256: 7544E5E540CB0423C5BCFCC0B716F89F2908ECEE5BF42236105219A48F9723E8
+ManifestType: installer
+ManifestVersion: 1.28.0
