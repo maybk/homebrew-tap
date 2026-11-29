@@ -14,11 +14,13 @@ jq -e '
   all(.[]; (.token | type == "string" and test("^[a-z0-9-]+$")) and
            ((.type // "cask") | . == "cask" or . == "formula") and
            ((.winget_installer_type // "nullsoft") | . == "nullsoft" or . == "portable") and
+           ((.winget_publish == null) or (((.winget_publish | type) == "boolean") and ((.winget_id // "") != ""))) and
            ((.npm == null) or (
              (.npm | type == "object") and
              ((.type // "cask") == "formula") and
              (.npm.package | type == "string" and test("^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$")) and
-             ((.npm.bin // .bin // .token) | type == "string" and test("^[a-zA-Z0-9._-]+$"))
+             ((.npm.bin // .bin // .token) | type == "string" and test("^[a-zA-Z0-9._-]+$")) and
+             ((.npm.publish == null) or (.npm.publish | type == "boolean"))
            )) and
            (.name | type == "string" and length > 0) and
            (.repo | type == "string" and test("^[^/]+/[^/]+$")) and
@@ -473,6 +475,42 @@ PY
     .prs[3].title == "Update: maybk.TunnelKit to 1.2.0" and
     .prs[3].head == "maybk:maybk.TunnelKit-1.2.0"
   ' "$state_file" >/dev/null
+
+  # 8. winget_publish=false skips PR submission (single target makes zero API calls; full sweep skips disabled app while processing enabled apps), and invalid/dangling values fail fast
+  apps_winget_off="$tmp_dir/apps-winget-off.json"
+  jq 'map(if .token == "tunnelkit" then . + {winget_publish: false} else . end)' "$apps_file" > "$apps_winget_off"
+  WINGET_GITHUB_TOKEN="mock-test-token" WINGET_GITHUB_API_URL="http://127.0.0.1:1" WINGET_MANIFESTS_ROOT="$tmp_dir" WINGET_APPS_FILE="$apps_winget_off" \
+    bash "$repo_root/scripts/submit_winget_prs.sh" tunnelkit | grep -Fq "no enabled WinGet target for tunnelkit"
+  jq -e '.prs | length == 4' "$state_file" >/dev/null
+
+  apps_winget_mixed="$tmp_dir/apps-winget-mixed.json"
+  jq '[
+    (.[] | select(.token == "tunnelkit") | .token = "tunnelkit-disabled" | .winget_publish = false),
+    (.[] | select(.token == "tunnelkit"))
+  ]' "$apps_file" > "$apps_winget_mixed"
+  mixed_winget_out="$(
+    WINGET_GITHUB_TOKEN="mock-test-token" WINGET_GITHUB_API_URL="$mock_api" WINGET_MANIFESTS_ROOT="$tmp_dir" WINGET_APPS_FILE="$apps_winget_mixed" \
+      bash "$repo_root/scripts/submit_winget_prs.sh" ""
+  )"
+  grep -Fq "Skipping WinGet PR for tunnelkit-disabled (maybk.TunnelKit): winget_publish is false." <<<"$mixed_winget_out"
+  grep -Fq "Open WinGet PR already exists for maybk.TunnelKit 1.2.0" <<<"$mixed_winget_out"
+  jq -e '.prs | length == 4' "$state_file" >/dev/null
+
+  apps_winget_bad="$tmp_dir/apps-winget-bad.json"
+  jq 'map(if .token == "tunnelkit" then . + {winget_publish: "false"} else . end)' "$apps_file" > "$apps_winget_bad"
+  if WINGET_GITHUB_TOKEN="mock-test-token" WINGET_GITHUB_API_URL="$mock_api" WINGET_MANIFESTS_ROOT="$tmp_dir" WINGET_APPS_FILE="$apps_winget_bad" \
+      bash "$repo_root/scripts/submit_winget_prs.sh" tunnelkit >/dev/null 2>&1; then
+    echo "Expected submit_winget_prs.sh to reject non-boolean winget_publish" >&2
+    exit 1
+  fi
+
+  apps_winget_dangling="$tmp_dir/apps-winget-dangling.json"
+  jq 'map(if .token == "tunnelkit" then del(.winget_id) + {winget_publish: false} else . end)' "$apps_file" > "$apps_winget_dangling"
+  if WINGET_GITHUB_TOKEN="mock-test-token" WINGET_GITHUB_API_URL="$mock_api" WINGET_MANIFESTS_ROOT="$tmp_dir" WINGET_APPS_FILE="$apps_winget_dangling" \
+      bash "$repo_root/scripts/submit_winget_prs.sh" tunnelkit >/dev/null 2>&1; then
+    echo "Expected submit_winget_prs.sh to reject winget_publish without winget_id" >&2
+    exit 1
+  fi
 fi
 
 # Test publish_npm.sh end-to-end with a local mock Release + npm Registry server and real launcher smoke test
@@ -745,6 +783,38 @@ PY
       "@maybk/veri@1.1.0"
     ])
   ' "$npm_state" >/dev/null
+
+  # 7. npm.publish=false skips publishing with zero registry/download calls, and non-boolean fails fast
+  apps_npm_off="$tmp_dir/apps-npm-off.json"
+  jq 'map(if .token == "veri" then .npm.publish = false else . end)' "$apps_file" > "$apps_npm_off"
+  prev_npm_downloads="$(jq -r '.download_count' "$npm_state")"
+  NPM_TOKEN="mock-npm-token" NPM_APPS_FILE="$apps_npm_off" NPM_MANIFESTS_ROOT="$npm_manifests" \
+    NPM_REGISTRY_URL="http://127.0.0.1:1" NPM_RELEASE_BASE_URL="http://127.0.0.1:1" \
+    bash "$repo_root/scripts/publish_npm.sh" veri | grep -Fq "no enabled npm target for veri"
+  jq -e --argjson prev "$prev_npm_downloads" '(.publish_order | length == 12) and (.download_count == $prev)' "$npm_state" >/dev/null
+
+  apps_npm_mixed="$tmp_dir/apps-npm-mixed.json"
+  jq '[
+    (.[] | select(.token == "veri") | .token = "veri-disabled" | .npm.publish = false),
+    (.[] | select(.token == "veri"))
+  ]' "$apps_file" > "$apps_npm_mixed"
+  mixed_npm_out="$(
+    NPM_TOKEN="mock-npm-token" NPM_APPS_FILE="$apps_npm_mixed" NPM_MANIFESTS_ROOT="$npm_manifests" \
+      NPM_REGISTRY_URL="$npm_mock_url" NPM_RELEASE_BASE_URL="$npm_mock_url" NPM_RETRY_SLEEP_SEC="0.05" \
+      bash "$repo_root/scripts/publish_npm.sh" ""
+  )"
+  grep -Fq "Skipping npm publish for veri-disabled (@maybk/veri): npm.publish is false." <<<"$mixed_npm_out"
+  grep -Fq "npm @maybk/veri@1.1.0 is already published." <<<"$mixed_npm_out"
+  jq -e '(.publish_order | length == 12)' "$npm_state" >/dev/null
+
+  apps_npm_bad="$tmp_dir/apps-npm-bad.json"
+  jq 'map(if .token == "veri" then .npm.publish = "false" else . end)' "$apps_file" > "$apps_npm_bad"
+  if NPM_TOKEN="mock-npm-token" NPM_APPS_FILE="$apps_npm_bad" NPM_MANIFESTS_ROOT="$npm_manifests" \
+      NPM_REGISTRY_URL="$npm_mock_url" NPM_RELEASE_BASE_URL="$npm_mock_url" \
+      bash "$repo_root/scripts/publish_npm.sh" veri >/dev/null 2>&1; then
+    echo "Expected publish_npm.sh to reject non-boolean npm.publish" >&2
+    exit 1
+  fi
 fi
 
 # Test sync_all.sh with a local mock GitHub Releases API server

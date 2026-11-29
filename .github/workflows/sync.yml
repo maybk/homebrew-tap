@@ -77,8 +77,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          has_winget="$(jq -r --arg t "$TARGET_APP" 'any(.[]; ($t == "" or .token == $t) and ((.winget_id // "") != ""))' apps.json)"
-          has_npm="$(jq -r --arg t "$TARGET_APP" 'any(.[]; ($t == "" or .token == $t) and ((.npm.package // "") != ""))' apps.json)"
+          jq -e 'all(.[];
+            ((.winget_publish == null) or (((.winget_publish | type) == "boolean") and ((.winget_id // "") != ""))) and
+            ((.npm == null) or (((.npm | type) == "object") and ((.npm.publish == null) or (((.npm.publish | type) == "boolean") and ((.npm.package // "") != "")))))
+          )' apps.json >/dev/null
+          has_winget="$(jq -r --arg t "$TARGET_APP" 'any(.[]; ($t == "" or .token == $t) and ((.winget_id // "") != "") and (.winget_publish == null or .winget_publish == true))' apps.json)"
+          has_npm="$(jq -r --arg t "$TARGET_APP" 'any(.[]; ($t == "" or .token == $t) and ((.npm.package // "") != "") and (.npm.publish == null or .npm.publish == true))' apps.json)"
           echo "has_winget=$has_winget" >> "$GITHUB_OUTPUT"
           echo "has_npm=$has_npm" >> "$GITHUB_OUTPUT"
 

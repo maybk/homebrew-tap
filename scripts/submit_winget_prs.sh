@@ -20,6 +20,17 @@ if [ -n "$target_token" ]; then
   fi
 fi
 
+if ! jq -e 'all(.[]; (.winget_publish == null) or (((.winget_publish | type) == "boolean") and ((.winget_id // "") != "")))' "$apps_file" >/dev/null; then
+  echo "Invalid winget_publish value in $apps_file: must be a boolean on an app with winget_id" >&2
+  exit 1
+fi
+
+has_enabled_winget="$(jq -r --arg t "$target_token" 'any(.[]; ($t == "" or .token == $t) and ((.winget_id // "") != "") and (.winget_publish == null or .winget_publish == true))' "$apps_file")"
+if [ "$has_enabled_winget" != "true" ]; then
+  echo "Skipping WinGet PR submission: no enabled WinGet target${target_token:+ for $target_token}."
+  exit 0
+fi
+
 auth_token="${WINGET_GITHUB_TOKEN:-}"
 if [ -z "$auth_token" ]; then
   echo "Skipping WinGet PR submission: WINGET_GITHUB_TOKEN is not configured."
@@ -217,6 +228,12 @@ while IFS= read -r -u 3 app_json; do
 
   winget_id="$(jq -r '.winget_id // empty' <<<"$app_json")"
   if [ -z "$winget_id" ]; then
+    continue
+  fi
+
+  winget_publish="$(jq -r 'if (.winget_publish == null or .winget_publish == true) then "true" else "false" end' <<<"$app_json")"
+  if [ "$winget_publish" != "true" ]; then
+    echo "Skipping WinGet PR for ${token} (${winget_id}): winget_publish is false."
     continue
   fi
 

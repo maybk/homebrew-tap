@@ -98,6 +98,8 @@ for required in \
   'queue: max' \
   'contents: write' \
   'fetch-depth: 0' \
+  '(.winget_publish == null or .winget_publish == true)' \
+  '(.npm.publish == null or .npm.publish == true)' \
   'bash scripts/sync_all.sh "$TARGET_APP" "$EXPECTED_VERSION"' \
   'bash scripts/test_sync.sh' \
   'brew style' \
@@ -174,3 +176,67 @@ grep -Fq 'package-ecosystem: "github-actions"' "$dependabot_config"
 grep -Fq 'interval: "weekly"' "$dependabot_config"
 grep -Fq 'groups:' "$dependabot_config"
 grep -Fq 'github-actions:' "$dependabot_config"
+
+# 9. Execute sync.yml's publisher target planning step directly against synthetic apps.json fixtures.
+if command -v jq >/dev/null 2>&1; then
+  plan_tmp="$(mktemp -d)"
+  trap 'rm -rf "$plan_tmp"' EXIT
+
+  plan_script="$plan_tmp/plan.sh"
+  awk '
+    /^      - name: Determine downstream publisher targets$/ { in_step=1; next }
+    in_step && /^        run: \|$/ { in_run=1; next }
+    in_run {
+      if ($0 ~ /^  [a-zA-Z0-9_-]+:/ || $0 ~ /^      - name:/) { exit }
+      sub(/^          /, "")
+      print
+    }
+  ' "$sync_workflow" > "$plan_script"
+  test -s "$plan_script"
+  bash -n "$plan_script"
+
+  cat > "$plan_tmp/apps.json" <<'EOF'
+[
+  {"token": "app-winget-on", "winget_id": "maybk.On"},
+  {"token": "app-winget-off", "winget_id": "maybk.Off", "winget_publish": false},
+  {"token": "app-npm-on", "npm": {"package": "@maybk/on"}},
+  {"token": "app-npm-off", "npm": {"package": "@maybk/off", "publish": false}}
+]
+EOF
+
+  run_plan() {
+    local target="$1"
+    local out_file="$plan_tmp/out.txt"
+    : > "$out_file"
+    (
+      cd "$plan_tmp"
+      TARGET_APP="$target" GITHUB_OUTPUT="$out_file" bash "$plan_script"
+    )
+    tr '\n' ' ' < "$out_file" | sed 's/ $//'
+  }
+
+  [ "$(run_plan "")" = "has_winget=true has_npm=true" ]
+  [ "$(run_plan "app-winget-on")" = "has_winget=true has_npm=false" ]
+  [ "$(run_plan "app-winget-off")" = "has_winget=false has_npm=false" ]
+  [ "$(run_plan "app-npm-on")" = "has_winget=false has_npm=true" ]
+  [ "$(run_plan "app-npm-off")" = "has_winget=false has_npm=false" ]
+
+  # Malformed string boolean or dangling winget_publish without winget_id must fail fast.
+  printf '[{"token":"bad-str","winget_id":"maybk.Bad","winget_publish":"false"}]\n' > "$plan_tmp/apps.json"
+  if (cd "$plan_tmp" && TARGET_APP="bad-str" GITHUB_OUTPUT="$plan_tmp/out.txt" bash "$plan_script" >/dev/null 2>&1); then
+    echo "Expected sync.yml plan step to reject string winget_publish" >&2
+    exit 1
+  fi
+
+  printf '[{"token":"dangling","winget_publish":false}]\n' > "$plan_tmp/apps.json"
+  if (cd "$plan_tmp" && TARGET_APP="dangling" GITHUB_OUTPUT="$plan_tmp/out.txt" bash "$plan_script" >/dev/null 2>&1); then
+    echo "Expected sync.yml plan step to reject winget_publish without winget_id" >&2
+    exit 1
+  fi
+
+  printf '[{"token":"dangling-npm","npm":{"publish":false}}]\n' > "$plan_tmp/apps.json"
+  if (cd "$plan_tmp" && TARGET_APP="dangling-npm" GITHUB_OUTPUT="$plan_tmp/out.txt" bash "$plan_script" >/dev/null 2>&1); then
+    echo "Expected sync.yml plan step to reject npm.publish without npm.package" >&2
+    exit 1
+  fi
+fi

@@ -22,8 +22,8 @@
 | Job | `GITHUB_TOKEN` | 外部密钥 | 职责与隔离策略 |
 | :--- | :--- | :--- | :--- |
 | `manifests` | `contents: write` | 无 | 执行 [`scripts/sync_all.sh`](../../scripts/sync_all.sh)、[`scripts/test_sync.sh`](../../scripts/test_sync.sh) 与 `brew style`，通过 `git pull --rebase` 重试推送至 `main` |
-| `winget` | `contents: read` | `WINGET_GITHUB_TOKEN` | `persist-credentials: false`；目标应用无 `winget_id` 时自动跳过；同步 fork 并幂等提交 `microsoft/winget-pkgs` PR |
-| `npm` | `contents: read` | `NPM_TOKEN` | `persist-credentials: false`；目标应用无 `npm` 配置时自动跳过；逐一核对 6 平台归档 SHA-256 后独立发包，不受 WinGet 波动影响 |
+| `winget` | `contents: read` | `WINGET_GITHUB_TOKEN` | `persist-credentials: false`；未配 `winget_id` 或 `winget_publish` 为 `false` 时跳过；同步 fork 并幂等提交 `microsoft/winget-pkgs` PR |
+| `npm` | `contents: read` | `NPM_TOKEN` | `persist-credentials: false`；未配 `npm` 或 `npm.publish` 为 `false` 时跳过；核对 6 平台归档 SHA-256 后独立发包，不受 WinGet 影响 |
 
 ### 一致性与安全约束
 
@@ -53,7 +53,8 @@
 
 所有上游仓库复用同一个 GitHub App，无需新建 App 或修改本仓库的安装授权：
 
-1. **在 [`apps.json`](../../apps.json) 注册元数据**：桌面应用省略 `"type"`（或设为 `"cask"`），命令行二进制设为 `"type": "formula"`，按需补充 `"winget_id"` 与 `"npm"`。
+1. **在 [`apps.json`](../../apps.json) 注册元数据**：桌面应用省略 `"type"`（或设为 `"cask"`），命令行工具设为 `"type": "formula"`，按需补充 `"winget_id"` 与 `"npm"`。
+   - 如需暂缓中心化源发布，可按应用设置可选布尔开关（缺省 `true`）：`"winget_publish": false`（仍同步本地 `winget/manifests/`，跳过上游 PR）或 `"npm": { ..., "publish": false }`（跳过发包）。Homebrew / Scoop 托管于本仓库，随同步直接生效。
 2. **在新的上游仓库写入唤醒凭据**（复用[凭据与密钥](#凭据与密钥)中的共享 App）：
    ```bash
    gh variable set TAP_DISPATCH_APP_CLIENT_ID -R maybk/<repo> --body "<APP_CLIENT_ID>"

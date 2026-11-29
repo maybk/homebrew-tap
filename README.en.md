@@ -9,6 +9,7 @@ Official package distribution hub for desktop and CLI applications, maintaining 
 | Package | Homebrew | Scoop | WinGet | npm | Description |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | [TunnelKit](https://github.com/maybk/tunnelkit) | Cask | ✓ | ✓ | — | Fortinet SSL-VPN desktop and menu bar client |
+| [LibriKit](https://github.com/maybk/librikit) | Cask | ✓ | — | — | Desktop workbench for books and long-form text |
 | [veri](https://github.com/maybk/veri) | Formula | ✓ | ✓ | ✓ | Web search, Markdown extraction, and cited answers (CLI, MCP, Agent Skill) |
 
 ## Installation & Upgrades

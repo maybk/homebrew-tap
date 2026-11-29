@@ -9,6 +9,7 @@
 | 软件 | Homebrew | Scoop | WinGet | npm | 简介 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | [TunnelKit](https://github.com/maybk/tunnelkit) | Cask | ✓ | ✓ | — | 简洁轻量的跨平台 Fortinet SSL-VPN 桌面与菜单栏客户端 |
+| [LibriKit](https://github.com/maybk/librikit) | Cask | ✓ | — | — | 面向书籍与长篇文本的桌面工作台 |
 | [veri](https://github.com/maybk/veri) | Formula | ✓ | ✓ | ✓ | 面向 AI Agent 和开发者的多源联网检索、网页 Markdown 提取与联网问答工具 |
 
 ## 安装与升级

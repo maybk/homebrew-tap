@@ -21,6 +21,17 @@ if [ -n "$target_token" ]; then
   fi
 fi
 
+if ! jq -e 'all(.[]; (.npm == null) or (((.npm | type) == "object") and ((.npm.publish == null) or (((.npm.publish | type) == "boolean") and ((.npm.package // "") != "")))))' "$apps_file" >/dev/null; then
+  echo "Invalid npm.publish value in $apps_file: must be a boolean on an app with npm.package" >&2
+  exit 1
+fi
+
+has_enabled_npm="$(jq -r --arg t "$target_token" 'any(.[]; ($t == "" or .token == $t) and ((.npm.package // "") != "") and (.npm.publish == null or .npm.publish == true))' "$apps_file")"
+if [ "$has_enabled_npm" != "true" ]; then
+  echo "Skipping npm publish: no enabled npm target${target_token:+ for $target_token}."
+  exit 0
+fi
+
 npm_token="${NPM_TOKEN:-}"
 if [ "$dry_run" != "true" ] && [ -z "$npm_token" ]; then
   echo "Skipping npm publish: NPM_TOKEN is not configured."
@@ -317,6 +328,12 @@ while IFS= read -r -u 3 app_json; do
   if [[ ! "$npm_pkg" =~ ^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$ ]]; then
     echo "Invalid npm package name for $token: $npm_pkg" >&2
     exit 1
+  fi
+
+  npm_publish="$(jq -r 'if (.npm.publish == null or .npm.publish == true) then "true" else "false" end' <<<"$app_json")"
+  if [ "$npm_publish" != "true" ]; then
+    echo "Skipping npm publish for ${token} (${npm_pkg}): npm.publish is false."
+    continue
   fi
 
   app_type="$(jq -r '.type // "cask"' <<<"$app_json")"
