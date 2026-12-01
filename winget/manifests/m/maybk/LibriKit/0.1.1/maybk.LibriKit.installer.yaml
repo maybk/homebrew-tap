@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: maybk.LibriKit
+PackageVersion: 0.1.1
+InstallerType: nullsoft
+Scope: machine
+UpgradeBehavior: install
+ProductCode: maybkLibriKit
+ElevationRequirement: elevatesSelf
+ReleaseDate: 2026-12-01
+InstallationMetadata:
+  DefaultInstallLocation: '%ProgramFiles%\maybk\LibriKit'
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/maybk/librikit/releases/download/v0.1.1/librikit-0.1.1-windows-amd64-setup.exe
+  InstallerSha256: B780D9775C6CF74C282A46258EA0245793C4EFE914B03680CA416CF5CC6F1B4A
+- Architecture: arm64
+  InstallerUrl: https://github.com/maybk/librikit/releases/download/v0.1.1/librikit-0.1.1-windows-arm64-setup.exe
+  InstallerSha256: C937B73521563CCF4AB1F7E5338890E77033A603E2F2CA9BDF40AFE00F6664A2
+ManifestType: installer
+ManifestVersion: 1.28.0

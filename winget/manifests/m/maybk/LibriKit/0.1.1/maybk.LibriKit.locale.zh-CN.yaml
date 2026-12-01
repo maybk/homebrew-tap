@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.28.0.schema.json
+
+PackageIdentifier: maybk.LibriKit
+PackageVersion: 0.1.1
+PackageLocale: zh-CN
+PackageName: LibriKit
+ShortDescription: 面向书籍与长篇文本的桌面工作台
+Tags:
+- markdown
+- txt
+- 电子书
+- 书籍
+- 章节
+- 长文本
+- 小说
+- 文本处理
+ManifestType: locale
+ManifestVersion: 1.28.0
