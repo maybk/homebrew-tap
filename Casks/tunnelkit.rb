@@ -1,11 +1,11 @@
 cask "tunnelkit" do
   arch arm: "arm64", intel: "amd64"
 
-  version "1.1.5"
-  sha256 arm:          "015fc7c2c28ef8ce3f663d517cb4b8b923ad083b9b7fb3bada0ff4e78b2091c8",
-         intel:        "0653ec93eb2c68a6bb86ea4222887476cd254ee18f46577ed72e2e4fe192a90f",
-         arm64_linux:  "0217ec815907a997bd0eac3bd203776fb1a800f17172abfdda2b968c5a473dc3",
-         x86_64_linux: "4d11140b5a2d39a5190e2c477008dae0bb4d49997432cfc99206be4afea49922"
+  version "1.1.6"
+  sha256 arm:          "9080108b756a12b9319ccf12cd01d3aeef2147e44c5186f6c35bed343d7aa87f",
+         intel:        "e68ef1ebfa055c1d0a52e4611abdbe6e73cd6c6dbf72285917347d78051fca34",
+         arm64_linux:  "6312ebdb39c49eac6d4b7d2aca67db52644513f34a8cbeafebec9a287020f4dc",
+         x86_64_linux: "ca929ce96ce8702b92072178daaba01b0927772a03c89a9b527a9e05116935b0"
 
   on_macos do
     url "https://github.com/maybk/tunnelkit/releases/download/v#{version}/tunnelkit-#{version}-macos-#{arch}.dmg"
