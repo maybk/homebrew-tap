@@ -1,30 +1,30 @@
 class Veri < Formula
   desc "Web search, Markdown extraction, and cited answers (CLI, MCP, Agent Skill)"
   homepage "https://github.com/maybk/veri"
-  version "0.3.1"
+  version "0.3.2"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/maybk/veri/releases/download/v#{version}/veri-#{version}-darwin-arm64.tar.gz"
-      sha256 "97aa7f52c634fc48715dafc578ad6bce589f8d03fe93f5d4900be7c15e80c17c"
+      sha256 "371f909b855579f655d673fbd238f4bd5ca228eb9cf5ad408d5b7339134d0d93"
     end
 
     on_intel do
       url "https://github.com/maybk/veri/releases/download/v#{version}/veri-#{version}-darwin-amd64.tar.gz"
-      sha256 "451d0bd8b525fab9c56e983e6384f2e38f17d0c0195457d7f97719a28f0624f1"
+      sha256 "86e57fe340aecc000af88b2319d46f2479192eb51386cf7945144f732642143a"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/maybk/veri/releases/download/v#{version}/veri-#{version}-linux-arm64.tar.gz"
-      sha256 "614f2f8c431f76408f99847729bfef693b51a3ff5522393c2d77079cc06bf0d2"
+      sha256 "73c5305ac7ac1ecdf274eb27becafc4c0d23eb54ae1c96bc92b703a1d79f2dec"
     end
 
     on_intel do
       url "https://github.com/maybk/veri/releases/download/v#{version}/veri-#{version}-linux-amd64.tar.gz"
-      sha256 "3b4e6938070fb7285da0a90f3db7c59205eb87eb00f6425a7bc979b8b25657a7"
+      sha256 "da60e4116cdce8b246190a26585701cd7620e47775d50e13f1aeb933042cd04e"
     end
   end
 
