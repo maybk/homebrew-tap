@@ -1,11 +1,11 @@
 cask "librikit" do
   arch arm: "arm64", intel: "amd64"
 
-  version "0.1.2"
-  sha256 arm:          "31933fab7f0a62df9897b9bc681b64223559743e46f2401267ce7a3b06b1fdd0",
-         intel:        "1cae4d646cf0be98fdea1356b9ab3ab0dea9b306c4261ea0c4cf1a018034b096",
-         arm64_linux:  "a0191aa26cd77b02cb7409110946826943f172b946e1e9b1e4f4101b3ca4e98c",
-         x86_64_linux: "160c92f5f68ad438b27150c5e1eb79b2a0354a33c82e764343a456f78e5b1d0b"
+  version "0.1.3"
+  sha256 arm:          "423ed73c1eaf86084597a04a6a65e9322424ae3f43f03f23f8dc3b666536aaa6",
+         intel:        "f838cdc99d1be74e36783d5ae12bedda83675823fd1a6e7206a3052f36f3e30c",
+         arm64_linux:  "4719a6c7ea0a8eaf874b9fe7a10a73d9f888c8b5166cb4a26af618067592cf81",
+         x86_64_linux: "1115206c741e156ce748054cf15bc01bfe4e50eeba5fa52ef7a72c711a0a0ef5"
 
   on_macos do
     url "https://github.com/maybk/librikit/releases/download/v#{version}/librikit-#{version}-macos-#{arch}.dmg"
