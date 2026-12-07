@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: maybk.Veri
+PackageVersion: 0.3.5
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: veri.exe
+  PortableCommandAlias: veri
+ReleaseDate: 2026-12-07
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/maybk/veri/releases/download/v0.3.5/veri-0.3.5-windows-amd64.zip
+  InstallerSha256: 5076196FCF7E26987DEABD277AFBF5CC6B76924E48D8A1EF195495BF0E473BC3
+- Architecture: arm64
+  InstallerUrl: https://github.com/maybk/veri/releases/download/v0.3.5/veri-0.3.5-windows-arm64.zip
+  InstallerSha256: 13223188249B6439BF8E6AA49AC2FDF52C39568F90B150D630822A2D911397AF
+ManifestType: installer
+ManifestVersion: 1.28.0
